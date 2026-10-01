@@ -12,6 +12,28 @@ const WHATSAPP_NUMBER = (process.env.WHATSAPP_NUMBER || '+27837915429').replace(
 const STATUS_NEW = 'New Opt-In';
 const CONSENT_BASIS = 'Form Opt-In';
 
+// The KZN one-pagers on agentcy.co.za post their WhatsApp opt-ins here, so this
+// endpoint has to accept a cross-origin browser POST. Same-origin callers (the
+// forms shipped in this repo) send no Origin or their own, and are unaffected.
+// Anything else gets no CORS header at all, which leaves it blocked rather
+// than silently wide open to any site that finds this endpoint.
+const ALLOWED_ORIGINS = new Set([
+  'https://agentcy.co.za',
+  'https://www.agentcy.co.za',
+  'https://agentcy-optin-forms.vercel.app',
+]);
+
+function applyCors(req, res) {
+  const origin = req.headers.origin;
+  if (origin && ALLOWED_ORIGINS.has(origin)) {
+    res.setHeader('Access-Control-Allow-Origin', origin);
+    res.setHeader('Vary', 'Origin');
+  }
+  res.setHeader('Access-Control-Allow-Methods', 'POST, OPTIONS');
+  res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
+  res.setHeader('Access-Control-Max-Age', '86400');
+}
+
 // Which PDF each segment asked for. Anything unmapped still gets a record
 // in Airtable, just no download link.
 const MAGNETS = {
@@ -505,6 +527,8 @@ module.exports = async function handler(req, res) {
   // push the function past Vercel's limit and get it killed mid-response.
   beginRequest();
 
+  applyCors(req, res);
+  if (req.method === 'OPTIONS') return res.status(204).end();
   if (req.method !== 'POST') {
     res.setHeader('Allow', 'POST');
     return res.status(405).json({ success: false, message: 'Method not allowed' });

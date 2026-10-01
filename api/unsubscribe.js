@@ -17,7 +17,7 @@
 const { verifySignature } = require('./_followup.js');
 const { airtableRequest } = require('./_airtable.js');
 
-const BASE_ID = process.env.AIRTABLE_BASE_ID || 'app0CK3JUNYEGcMTV';
+const BASE_ID = process.env.AIRTABLE_BASE_ID || 'app0CK3JUNYEGcCMV';
 const TABLE_ID = process.env.AIRTABLE_TABLE_ID || 'tblnhzmqneNswTvGd';
 
 const PAGE = `<!doctype html>

@@ -160,6 +160,52 @@ test('does not cry wolf when a write fails but reads still work', async () => {
   assert.equal(sent.length, 0, 'and it did not email about a blip');
 });
 
+test('a network error while probing is a failed probe, not a crashed endpoint', async () => {
+  // Regression: probeWrite() used to let the exception escape runChecks(), so any
+  // timeout or DNS blip against Airtable surfaced as a bare 500 from /api/health.
+  // The endpoint then reports a broken monitor instead of the health of the
+  // pipeline - the cry-wolf failure the rest of this file exists to prevent.
+  global.fetch = async (url, opts = {}) => {
+    if (opts.method === 'POST') throw new TypeError('fetch failed');
+    return { ok: true, status: 200, json: async () => ({ records: [] }), text: async () => '{}' };
+  };
+  const sent = captureResend();
+  const res = await run(load({ resendKey: 'k' }));
+
+  assert.equal(res.statusCode, 200, 'the monitor answered instead of throwing');
+  assert.equal(res.body.ok, true, 'an unreachable write plus a healthy read is still transient');
+  assert.equal(sent.length, 0, 'and it did not page about a network blip');
+});
+
+test('a network error on both the write and the read is reported, still not 500', async () => {
+  global.fetch = async () => { throw new TypeError('fetch failed'); };
+  const sent = captureResend();
+  const res = await run(load({ resendKey: 'k' }));
+
+  assert.equal(res.statusCode, 200);
+  assert.equal(res.body.ok, false, 'Airtable genuinely unreachable means leads need a human');
+  assert.equal(sent.length, 1, 'and it gets reported');
+  assert.match(sent[0].text, /could not reach Airtable/i);
+});
+
+test('a failed probe-record delete does not fail the health check', async () => {
+  // The probe row is cleanup, not the check. If the delete throws the probe has
+  // already proven the write path works, so reporting an outage here would be
+  // wrong - and it would page on every healthy run that left a row behind.
+  global.fetch = async (url, opts = {}) => {
+    if (opts.method === 'POST') {
+      return { ok: true, status: 200, json: async () => ({ id: 'recProbe' }), text: async () => '{}' };
+    }
+    if (opts.method === 'DELETE') throw new TypeError('fetch failed');
+    return { ok: true, status: 200, json: async () => ({ records: [] }), text: async () => '{}' };
+  };
+  const sent = captureResend();
+  const res = await run(load({ resendKey: 'k' }));
+
+  assert.equal(res.body.ok, true, 'the write path is what saves leads, and it worked');
+  assert.equal(sent.length, 0);
+});
+
 test('still reports a genuine outage when the write and the read both fail', async () => {
   global.fetch = async (url, opts = {}) => {
     const u = String(url);
@@ -243,6 +289,34 @@ test('a revoked token is reported as an outage, not a blip', async () => {
   assert.equal(reads, 1, 'one corroboration read, no retry loop');
   assert.equal(sent.length, 1);
   assert.match(sent[0].text, /401/);
+});
+
+test('every module falls back to the same Airtable base id', () => {
+  // The fallback is duplicated across the functions, and it had already drifted
+  // in three of them (app0CK3JUNYEGcMTV vs app0CK3JUNYEGcCMV). It only stays
+  // invisible while AIRTABLE_BASE_ID is set in the environment; the moment that
+  // key is missing, the typo'd files silently address a base that does not exist
+  // and unsubscribe/followup start failing for everyone.
+  const fs = require('node:fs');
+  const path = require('node:path');
+  const apiDir = path.join(__dirname, '..', 'api');
+
+  const walk = (dir) =>
+    fs.readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
+      const full = path.join(dir, entry.name);
+      if (entry.isDirectory()) return walk(full);
+      return entry.name.endsWith('.js') ? [full] : [];
+    });
+
+  const found = new Map();
+  for (const file of walk(apiDir)) {
+    const src = fs.readFileSync(file, 'utf8');
+    const m = src.match(/app0CK3JUNYEGcM?TV|app0CK3JUNYEGcCMV/g);
+    if (m) for (const id of m) found.set(id, (found.get(id) || 0) + 1);
+  }
+
+  assert.equal(found.size, 1, `expected exactly one base id, found ${[...found.keys()].join(', ')}`);
+  assert.ok(found.has('app0CK3JUNYEGcCMV'), 'and it must be the real one, app0CK3JUNYEGcCMV');
 });
 
 test('the public health endpoint and the watcher agree on health', async () => {

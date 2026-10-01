@@ -17,7 +17,7 @@ const PROBE_NAME = '[health probe] delete me';
 // the checks always reflect the instance's current configuration instead of
 // whatever happened to be set when the module was first evaluated.
 const config = () => ({
-  baseId: process.env.AIRTABLE_BASE_ID || 'app0CK3JUNYEGcMTV',
+  baseId: process.env.AIRTABLE_BASE_ID || 'app0CK3JUNYEGcCMV',
   tableId: process.env.AIRTABLE_TABLE_ID || 'tblnhzmqneNswTvGd',
   airtableToken: process.env.AIRTABLE_API_KEY,
   resendKey: process.env.RESEND_API_KEY,
@@ -53,32 +53,42 @@ async function probeWrite(baseId, tableId, airtableToken) {
     'Content-Type': 'application/json',
   };
 
-  const created = await timedFetch(`https://api.airtable.com/v0/${baseId}/${tableId}`, {
-    method: 'POST',
-    headers,
-    body: JSON.stringify({
-      fields: { Name: PROBE_NAME, Source: 'health-probe' },
-      typecast: true,
-    }),
-  });
-  if (!created.ok) {
-    return { ok: false, error: `write probe rejected: HTTP ${created.status}` };
-  }
-
-  // Always clean up, even if the delete fails: a leftover probe row would
-  // quietly pollute someone's pipeline.
-  const { id } = await created.json().catch(() => ({}));
-  if (id) {
-    const removed = await timedFetch(`https://api.airtable.com/v0/${baseId}/${tableId}/${id}`, {
-      method: 'DELETE',
+  // A network error or a 5s timeout is a failed probe, not a failed request.
+  // Without this catch the exception escapes runChecks(), the endpoint 500s,
+  // and an unreachable Airtable read is reported as a broken monitor instead of
+  // as the thing the monitor exists to describe - the exact cry-wolf failure
+  // this module is written to avoid.
+  try {
+    const created = await timedFetch(`https://api.airtable.com/v0/${baseId}/${tableId}`, {
+      method: 'POST',
       headers,
+      body: JSON.stringify({
+        fields: { Name: PROBE_NAME, Source: 'health-probe' },
+        typecast: true,
+      }),
     });
-    if (!removed.ok) {
-      console.error(`[health] could not delete probe record ${id}: ${removed.status}`);
+    if (!created.ok) {
+      return { ok: false, error: `write probe rejected: HTTP ${created.status}` };
     }
-  }
 
-  return { ok: true };
+    // Always clean up, even if the delete fails: a leftover probe row would
+    // quietly pollide someone's pipeline.
+    const { id } = await created.json().catch(() => ({}));
+    if (id) {
+      const removed = await timedFetch(`https://api.airtable.com/v0/${baseId}/${tableId}/${id}`, {
+        method: 'DELETE',
+        headers,
+      }).catch(() => null);
+      if (removed && !removed.ok) {
+        console.error(`[health] could not delete probe record ${id}: ${removed.status}`);
+      }
+    }
+
+    return { ok: true };
+  } catch (err) {
+    const reason = err.name === 'AbortError' ? 'timed out' : err.message;
+    return { ok: false, error: `write probe could not reach Airtable: ${reason}` };
+  }
 }
 
 /**

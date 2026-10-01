@@ -16,7 +16,7 @@ const {
 } = require('../_followup.js');
 const { airtableRequest } = require('../_airtable.js');
 
-const BASE_ID = process.env.AIRTABLE_BASE_ID || 'app0CK3JUNYEGcMTV';
+const BASE_ID = process.env.AIRTABLE_BASE_ID || 'app0CK3JUNYEGcCMV';
 const TABLE_ID = process.env.AIRTABLE_TABLE_ID || 'tblnhzmqneNswTvGd';
 const MAX_PER_RUN = Number(process.env.FOLLOWUP_MAX_PER_RUN || 25);
 const SEND_TIMEOUT_MS = 8000;

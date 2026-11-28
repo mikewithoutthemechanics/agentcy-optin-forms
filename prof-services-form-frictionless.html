@@ -7,15 +7,16 @@
   <title>AI Readiness Scorecard for Your Practice | Agentcy</title>
   <style>
     :root {
-      --bg: #0a0a0b;
-      --bg-elevated: #141416;
-      --fg: #f4f4f5;
-      --muted: #71717a;
-      --accent: #22d3ee;
-      --accent-dim: #0891b2;
-      --accent-soft: rgba(34,211,238,0.12);
-      --border: #27272a;
-      --card: #18181b;
+      --bg: #ffffff;
+      --bg-elevated: #f2f2f2;
+      --fg: #1a1a1a;
+      --muted: #525252;
+      --accent: #1a1a1a;
+      --accent-dim: #525252;
+      --peri: #839AFF;
+      --accent-soft: rgba(131,154,255,0.12);
+      --border: #e4e4e7;
+      --card: #f2f2f2;
       --success: #22c55e;
       --error: #ef4444;
       --radius: 12px;
@@ -48,7 +49,7 @@
     .form-header {
       padding: 2.5rem 2rem 1.5rem;
       text-align: center;
-      background: linear-gradient(180deg, rgba(34,211,238,0.06) 0%, transparent 100%);
+      background: linear-gradient(180deg, rgba(131,154,255,0.06) 0%, transparent 100%);
     }
     .badge {
       display: inline-flex;
@@ -56,7 +57,7 @@
       gap: 0.5rem;
       padding: 0.35rem 0.85rem;
       background: var(--accent-soft);
-      border: 1px solid rgba(34,211,238,0.3);
+      border: 1px solid rgba(131,154,255,0.3);
       border-radius: 999px;
       font-size: 0.7rem;
       font-weight: 700;
@@ -104,7 +105,7 @@
     .segment-card.selected {
       border-color: var(--accent);
       background: var(--accent-soft);
-      box-shadow: 0 0 0 3px rgba(34,211,238,0.15);
+      box-shadow: 0 0 0 3px rgba(131,154,255,0.15);
     }
     .segment-card input { position: absolute; opacity: 0; pointer-events: none; }
     .segment-icon { font-size: 1.5rem; line-height: 1; margin-bottom: 0.5rem; }
@@ -131,11 +132,11 @@
       border-radius: var(--radius-sm);
       transition: border-color 0.15s, box-shadow 0.15s, background 0.15s;
     }
-    input:hover, select:hover { border-color: #3f3f46; }
+    input:hover, select:hover { border-color: #d4d4d8; }
     input:focus, select:focus {
       outline: none;
       border-color: var(--accent);
-      box-shadow: 0 0 0 4px rgba(34,211,238,0.15);
+      box-shadow: 0 0 0 4px rgba(131,154,255,0.15);
       background: var(--bg-elevated);
     }
     input::placeholder { color: var(--muted); opacity: 0.6; }
@@ -206,7 +207,7 @@
     }
     .submit-btn:hover { background: var(--accent-dim); }
     .submit-btn:active { transform: scale(0.98); }
-    .submit-btn:focus-visible { outline: none; box-shadow: 0 0 0 4px rgba(34,211,238,0.4); }
+    .submit-btn:focus-visible { outline: none; box-shadow: 0 0 0 4px rgba(131,154,255,0.4); }
     .submit-btn:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
     .submit-btn .spinner { display: none; width: 1.25rem; height: 1.25rem; border: 3px solid transparent; border-top-color: var(--bg); border-radius: 50%; animation: spin 0.8s linear infinite; margin-right: 0.5rem; vertical-align: middle; }
     .submit-btn.loading .btn-text { display: none; }
